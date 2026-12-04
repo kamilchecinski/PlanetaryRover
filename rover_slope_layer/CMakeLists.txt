@@ -24,4 +24,10 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
+add_library(${PROJECT_NAME} SHARED
+  src/slope_layer.cpp
+)
+target_link_libraries(${PROJECT_NAME} PUBLIC
+  rclcpp::rclcpp
+)
 ament_package()

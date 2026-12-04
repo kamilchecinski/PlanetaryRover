@@ -1,0 +1,127 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Constants (meters, kg) -->
+    <xacro:property name="chassis_length" value="0.76"/>
+    <xacro:property name="chassis_width"  value="0.44"/>
+    <xacro:property name="chassis_height" value="0.24"/>
+    <xacro:property name="chassis_mass"   value="32.0"/>
+
+    <xacro:property name="wheel_radius"   value="0.15"/>
+    <xacro:property name="wheel_width"    value="0.10"/>
+    <xacro:property name="wheel_mass"     value="2.5"/>
+
+    <!-- Distances between wheel centers -->
+    <xacro:property name="wheelbase"      value="0.56"/>  <!-- front-to-rear (X) -->
+    <xacro:property name="track_width"    value="0.60"/>  <!-- left-to-right (Y) -->
+
+    <!-- Visual materials -->
+    <material name="rover_chassis_mat">
+        <color rgba="0.82 0.72 0.45 1.0"/>  <!-- thermal-foil gold/tan -->
+    </material>
+
+    <material name="rover_wheel_mat">
+        <color rgba="0.18 0.18 0.20 1.0"/>  <!-- dark tire grey -->
+    </material>
+
+    <material name="rover_hub_mat">
+        <color rgba="0.85 0.35 0.15 1.0"/>  <!-- high-contrast spoke marker -->
+    </material>
+
+    <!-- Root & chassis links -->
+    <!-- Massless frame projected on the ground plane (Z = 0) -->
+    <link name="base_footprint"/>
+
+    <!-- Raises base_link to the wheel axle height so wheel joints sit at Z = 0 -->
+    <joint name="base_joint" type="fixed">
+        <parent link="base_footprint"/>
+        <child link="base_link"/>
+        <origin xyz="0.0 0.0 ${wheel_radius}" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <link name="base_link">
+        <visual>
+            <!-- Shift box up by half its height so its bottom sits at Z = 0 in base_link
+                 (which gives 0.15 m ground clearance above base_footprint) -->
+            <origin xyz="0.0 0.0 ${chassis_height / 2.0}" rpy="0.0 0.0 0.0"/>
+            <geometry>
+                <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+            </geometry>
+            <material name="rover_chassis_mat"/>
+        </visual>
+
+        <collision>
+            <origin xyz="0.0 0.0 ${chassis_height / 2.0}" rpy="0.0 0.0 0.0"/>
+            <geometry>
+                <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+            </geometry>
+        </collision>
+
+        <xacro:inertial_box
+                mass="${chassis_mass}"
+                x="${chassis_length}"
+                y="${chassis_width}"
+                z="${chassis_height}">
+            <origin xyz="0.0 0.0 ${chassis_height / 2.0}" rpy="0.0 0.0 0.0"/>
+        </xacro:inertial_box>
+    </link>
+
+    <!-- Wheel macro -->
+    <!-- x_reflect: +1 = front, -1 = rear | y_reflect: +1 = left, -1 = right -->
+    <xacro:macro name="rover_wheel" params="prefix x_reflect y_reflect">
+
+        <link name="${prefix}_wheel_link">
+            <!-- Tire cylinder (rotated 90 deg around X so cylinder axis aligns with Y) -->
+            <visual>
+                <origin xyz="0.0 0.0 0.0" rpy="${pi / 2.0} 0.0 0.0"/>
+                <geometry>
+                    <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+                </geometry>
+                <material name="rover_wheel_mat"/>
+            </visual>
+
+            <!-- Visual-only spoke bar so you can clearly see wheel rotation in RViz2 -->
+            <visual>
+                <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+                <geometry>
+                    <box size="${wheel_radius * 1.4} ${wheel_width + 0.004} 0.025"/>
+                </geometry>
+                <material name="rover_hub_mat"/>
+            </visual>
+
+            <!-- Keep collision as a clean primitive cylinder (no spoke) for smooth rolling -->
+            <collision>
+                <origin xyz="0.0 0.0 0.0" rpy="${pi / 2.0} 0.0 0.0"/>
+                <geometry>
+                    <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+                </geometry>
+            </collision>
+
+            <xacro:inertial_cylinder
+                    mass="${wheel_mass}"
+                    length="${wheel_width}"
+                    radius="${wheel_radius}">
+                <origin xyz="0.0 0.0 0.0" rpy="${pi / 2.0} 0.0 0.0"/>
+            </xacro:inertial_cylinder>
+        </link>
+
+        <joint name="${prefix}_wheel_joint" type="continuous">
+            <parent link="base_link"/>
+            <child link="${prefix}_wheel_link"/>
+            <origin
+                    xyz="${x_reflect * wheelbase / 2.0} ${y_reflect * track_width / 2.0} 0.0"
+                    rpy="0.0 0.0 0.0"/>
+            <!-- Positive rotation around +Y rolls the wheel forward (+X) -->
+            <axis xyz="0.0 1.0 0.0"/>
+            <dynamics damping="0.1" friction="0.1"/>
+        </joint>
+
+    </xacro:macro>
+
+    <!-- Instantiate all 4 wheels -->
+    <xacro:rover_wheel prefix="front_left"  x_reflect="1"  y_reflect="1"/>
+    <xacro:rover_wheel prefix="front_right" x_reflect="1"  y_reflect="-1"/>
+    <xacro:rover_wheel prefix="rear_left"   x_reflect="-1" y_reflect="1"/>
+    <xacro:rover_wheel prefix="rear_right"  x_reflect="-1" y_reflect="-1"/>
+
+</robot>

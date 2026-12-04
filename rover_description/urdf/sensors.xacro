@@ -1,0 +1,128 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Constants (meters, kg) -->
+    <!-- IMU mounted inside the chassis near the center of mass -->
+    <xacro:property name="imu_x"        value="0.0"/>
+    <xacro:property name="imu_y"        value="0.0"/>
+    <xacro:property name="imu_z"        value="${chassis_height / 2.0}"/>
+    <xacro:property name="imu_mass"     value="0.1"/>
+
+    <!-- 3D LiDAR target pose relative to base_link (0.62 m above ground) -->
+    <xacro:property name="lidar_x"      value="0.22"/>
+    <xacro:property name="lidar_y"      value="0.0"/>
+    <xacro:property name="lidar_z"      value="0.47"/>
+    <xacro:property name="lidar_radius" value="0.05"/>
+    <xacro:property name="lidar_height" value="0.07"/>
+    <xacro:property name="lidar_mass"   value="0.7"/>
+
+    <!-- Vertical mast sized automatically from chassis top deck to LiDAR base -->
+    <xacro:property name="mast_radius"  value="0.025"/>
+    <xacro:property name="mast_height"  value="${lidar_z - chassis_height - (lidar_height / 2.0)}"/>
+    <xacro:property name="mast_mass"    value="1.2"/>
+
+    <!-- Sensor materials -->
+    <material name="rover_mast_mat">
+        <color rgba="0.35 0.35 0.38 1.0"/>  <!-- anodized aluminum grey -->
+    </material>
+
+    <material name="rover_lidar_mat">
+        <color rgba="0.10 0.25 0.45 1.0"/>  <!-- sensor housing blue -->
+    </material>
+
+    <material name="rover_imu_mat">
+        <color rgba="0.15 0.65 0.25 1.0"/>  <!-- PCB green -->
+    </material>
+
+    <!-- IMU -->
+    <link name="imu_link">
+        <!-- Small visual PCB block -->
+        <visual>
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+            <geometry>
+                <box size="0.04 0.04 0.02"/>
+            </geometry>
+            <material name="rover_imu_mat"/>
+        </visual>
+
+        <!-- IMU sits completely inside the chassis collision box -->
+        <xacro:inertial_box mass="${imu_mass}" x="0.04" y="0.04" z="0.02">
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        </xacro:inertial_box>
+    </link>
+
+    <joint name="imu_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="imu_link"/>
+        <origin xyz="${imu_x} ${imu_y} ${imu_z}" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <!-- Sensor mast -->
+    <link name="lidar_mast_link">
+        <!-- Cylinders stand upright along +Z by default, so rpy stays 0 0 0 -->
+        <visual>
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+            <geometry>
+                <cylinder radius="${mast_radius}" length="${mast_height}"/>
+            </geometry>
+            <material name="rover_mast_mat"/>
+        </visual>
+
+        <collision>
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+            <geometry>
+                <cylinder radius="${mast_radius}" length="${mast_height}"/>
+            </geometry>
+        </collision>
+
+        <xacro:inertial_cylinder
+                mass="${mast_mass}"
+                length="${mast_height}"
+                radius="${mast_radius}">
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        </xacro:inertial_cylinder>
+    </link>
+
+    <joint name="lidar_mast_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="lidar_mast_link"/>
+        <origin
+                xyz="${lidar_x} ${lidar_y} ${chassis_height + (mast_height / 2.0)}"
+                rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <!-- 3D LiDAR -->
+    <link name="lidar_link">
+        <visual>
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+            <geometry>
+                <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
+            </geometry>
+            <material name="rover_lidar_mat"/>
+        </visual>
+
+        <collision>
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+            <geometry>
+                <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
+            </geometry>
+        </collision>
+
+        <xacro:inertial_cylinder
+                mass="${lidar_mass}"
+                length="${lidar_height}"
+                radius="${lidar_radius}">
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        </xacro:inertial_cylinder>
+    </link>
+
+    <!-- Chained to lidar_mast_link so moving the mast moves the LiDAR automatically -->
+    <joint name="lidar_joint" type="fixed">
+        <parent link="lidar_mast_link"/>
+        <child link="lidar_link"/>
+        <origin
+                xyz="0.0 0.0 ${(mast_height + lidar_height) / 2.0}"
+                rpy="0.0 0.0 0.0"/>
+    </joint>
+
+</robot>
