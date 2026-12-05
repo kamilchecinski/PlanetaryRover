@@ -1,0 +1,253 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+    <world name="planetary_terrain">
+
+        <!-- ==================== PHYSICS ENGINE ==================== -->
+        <physics name="1ms" type="ignored">
+            <max_step_size>0.001</max_step_size>
+            <real_time_factor>1.0</real_time_factor>
+        </physics>
+
+        <!-- Earth gravity for clean EKF/Nav2 tuning (swap to -3.72 for Mars later) -->
+        <gravity>0 0 -9.81</gravity>
+
+        <!-- ==================== WORLD-LEVEL SYSTEM PLUGINS ==================== -->
+        <plugin filename="gz-sim-physics-system"
+                name="gz::sim::systems::Physics"/>
+        <plugin filename="gz-sim-user-commands-system"
+                name="gz::sim::systems::UserCommands"/>
+        <plugin filename="gz-sim-scene-broadcaster-system"
+                name="gz::sim::systems::SceneBroadcaster"/>
+        <plugin filename="gz-sim-sensors-system"
+                name="gz::sim::systems::Sensors">
+            <render_engine>ogre2</render_engine>
+        </plugin>
+        <plugin filename="gz-sim-imu-system"
+                name="gz::sim::systems::Imu"/>
+
+        <!-- ==================== LIGHTING ==================== -->
+        <light type="directional" name="sun">
+            <cast_shadows>true</cast_shadows>
+            <pose>0 0 15 0 0 0</pose>
+            <diffuse>0.88 0.84 0.78 1</diffuse>
+            <specular>0.15 0.15 0.15 1</specular>
+            <attenuation>
+                <range>1000</range>
+                <constant>0.9</constant>
+                <linear>0.01</linear>
+                <quadratic>0.001</quadratic>
+            </attenuation>
+            <direction>-0.4 0.2 -0.9</direction>
+        </light>
+
+        <!-- ==================== BASE GROUND PLANE (Z = 0) ==================== -->
+        <model name="ground_plane">
+            <static>true</static>
+            <link name="link">
+                <collision name="collision">
+                    <geometry>
+                        <plane>
+                            <normal>0 0 1</normal>
+                            <size>60 60</size>
+                        </plane>
+                    </geometry>
+                    <surface>
+                        <friction>
+                            <ode><mu>1.0</mu><mu2>1.0</mu2></ode>
+                        </friction>
+                    </surface>
+                </collision>
+                <visual name="visual">
+                    <geometry>
+                        <plane>
+                            <normal>0 0 1</normal>
+                            <size>60 60</size>
+                        </plane>
+                    </geometry>
+                    <material>
+                        <ambient>0.46 0.42 0.37 1</ambient>
+                        <diffuse>0.56 0.51 0.45 1</diffuse>
+                        <specular>0.04 0.04 0.04 1</specular>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <!-- ==================== ELEVATED PLATEAU (TOP AT Z = 1.2 m) ==================== -->
+        <!-- Spans X in [10.0, 17.0], Y in [-6.0, +6.0] -->
+        <model name="elevated_plateau">
+            <static>true</static>
+            <pose>13.5 0.0 0.6 0 0 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><box><size>7.0 12.0 1.2</size></box></geometry>
+                    <surface>
+                        <friction>
+                            <ode><mu>1.0</mu><mu2>1.0</mu2></ode>
+                        </friction>
+                    </surface>
+                </collision>
+                <visual name="visual">
+                    <geometry><box><size>7.0 12.0 1.2</size></box></geometry>
+                    <material>
+                        <ambient>0.48 0.43 0.38 1</ambient>
+                        <diffuse>0.58 0.52 0.46 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <!-- ==================== SAFE RAMP (10 deg = -0.174533 rad) ==================== -->
+        <!-- Left detour (Y in [+2.2, +5.8]); bottom extends cleanly below Z=0 for zero step lip -->
+        <model name="safe_ramp_10deg">
+            <static>true</static>
+            <pose>6.4894 4.0 0.3779 0 -0.174533 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><box><size>7.2 3.6 0.4</size></box></geometry>
+                    <surface>
+                        <friction>
+                            <ode><mu>1.0</mu><mu2>1.0</mu2></ode>
+                        </friction>
+                    </surface>
+                </collision>
+                <visual name="visual">
+                    <geometry><box><size>7.2 3.6 0.4</size></box></geometry>
+                    <material>
+                        <ambient>0.50 0.47 0.40 1</ambient>
+                        <diffuse>0.62 0.58 0.48 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <!-- ==================== HAZARD RIDGE (28 deg = -0.488692 rad) ==================== -->
+        <!-- Direct shortcut (Y in [-3.3, +0.3]); steeper than our 20 deg operational limit -->
+        <model name="hazard_ramp_28deg">
+            <static>true</static>
+            <pose>8.8578 -1.5 0.3661 0 -0.488692 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><box><size>2.8 3.6 0.4</size></box></geometry>
+                    <surface>
+                        <friction>
+                            <ode><mu>1.0</mu><mu2>1.0</mu2></ode>
+                        </friction>
+                    </surface>
+                </collision>
+                <visual name="visual">
+                    <geometry><box><size>2.8 3.6 0.4</size></box></geometry>
+                    <material>
+                        <ambient>0.48 0.30 0.24 1</ambient>
+                        <diffuse>0.60 0.36 0.28 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <!-- ==================== PLANETARY BOULDERS (OBSTACLES & LIDAR LANDMARKS) ==================== -->
+        <!-- Partially embedded spheres look natural and give crisp 3D LiDAR returns -->
+        <model name="boulder_divider">
+            <static>true</static>
+            <pose>8.5 1.25 0.25 0 0 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><sphere><radius>0.45</radius></sphere></geometry>
+                </collision>
+                <visual name="visual">
+                    <geometry><sphere><radius>0.45</radius></sphere></geometry>
+                    <material>
+                        <ambient>0.32 0.30 0.28 1</ambient>
+                        <diffuse>0.42 0.39 0.36 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <model name="boulder_basin_right">
+            <static>true</static>
+            <pose>4.0 -5.0 0.35 0 0 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><sphere><radius>0.55</radius></sphere></geometry>
+                </collision>
+                <visual name="visual">
+                    <geometry><sphere><radius>0.55</radius></sphere></geometry>
+                    <material>
+                        <ambient>0.30 0.28 0.26 1</ambient>
+                        <diffuse>0.40 0.37 0.34 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <model name="boulder_basin_left">
+            <static>true</static>
+            <pose>1.5 5.5 0.30 0 0 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><sphere><radius>0.45</radius></sphere></geometry>
+                </collision>
+                <visual name="visual">
+                    <geometry><sphere><radius>0.45</radius></sphere></geometry>
+                    <material>
+                        <ambient>0.33 0.31 0.29 1</ambient>
+                        <diffuse>0.43 0.40 0.37 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <model name="boulder_plateau_left">
+            <static>true</static>
+            <pose>13.0 2.2 1.45 0 0 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><sphere><radius>0.55</radius></sphere></geometry>
+                </collision>
+                <visual name="visual">
+                    <geometry><sphere><radius>0.55</radius></sphere></geometry>
+                    <material>
+                        <ambient>0.32 0.30 0.28 1</ambient>
+                        <diffuse>0.42 0.39 0.36 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <model name="boulder_plateau_right">
+            <static>true</static>
+            <pose>14.5 -2.5 1.50 0 0 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><sphere><radius>0.65</radius></sphere></geometry>
+                </collision>
+                <visual name="visual">
+                    <geometry><sphere><radius>0.65</radius></sphere></geometry>
+                    <material>
+                        <ambient>0.30 0.28 0.27 1</ambient>
+                        <diffuse>0.40 0.38 0.35 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <model name="boulder_rear">
+            <static>true</static>
+            <pose>-4.5 1.0 0.40 0 0 0</pose>
+            <link name="link">
+                <collision name="collision">
+                    <geometry><sphere><radius>0.60</radius></sphere></geometry>
+                </collision>
+                <visual name="visual">
+                    <geometry><sphere><radius>0.60</radius></sphere></geometry>
+                    <material>
+                        <ambient>0.34 0.32 0.30 1</ambient>
+                        <diffuse>0.44 0.41 0.38 1</diffuse>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+    </world>
+</sdf>
