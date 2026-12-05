@@ -4,5 +4,6 @@
     <xacro:include filename="$(find rover_description)/urdf/inertial_macros.xacro"/>
     <xacro:include filename="$(find rover_description)/urdf/rover_core.xacro"/>
     <xacro:include filename="$(find rover_description)/urdf/sensors.xacro"/>
+    <xacro:include filename="$(find rover_description)/urdf/rover_gazebo.xacro"/>
 
 </robot>

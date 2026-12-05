@@ -1,0 +1,121 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Wheel contact friction -->
+    <!-- High longitudinal grip (mu1) for slopes, moderate lateral grip (mu2) for smooth skid-steer -->
+    <xacro:macro name="wheel_friction" params="prefix">
+        <gazebo reference="${prefix}_wheel_link">
+            <mu1>1.1</mu1>
+            <mu2>0.5</mu2>
+        </gazebo>
+    </xacro:macro>
+
+    <xacro:wheel_friction prefix="front_left"/>
+    <xacro:wheel_friction prefix="front_right"/>
+    <xacro:wheel_friction prefix="rear_left"/>
+    <xacro:wheel_friction prefix="rear_right"/>
+
+    <!-- Drive and joint state plugins -->
+    <gazebo>
+        <!-- 4-wheel skid-steer controller using DiffDrive with paired left/right joints -->
+        <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+            <left_joint>front_left_wheel_joint</left_joint>
+            <left_joint>rear_left_wheel_joint</left_joint>
+            <right_joint>front_right_wheel_joint</right_joint>
+            <right_joint>rear_right_wheel_joint</right_joint>
+
+            <!-- Reuses exact Xacro properties from rover_core.xacro -->
+            <wheel_separation>${track_width}</wheel_separation>
+            <wheel_radius>${wheel_radius}</wheel_radius>
+
+            <!-- Velocity & acceleration limits from our rover spec -->
+            <max_linear_velocity>0.8</max_linear_velocity>
+            <min_linear_velocity>-0.8</min_linear_velocity>
+            <max_angular_velocity>1.0</max_angular_velocity>
+            <min_angular_velocity>-1.0</min_angular_velocity>
+            <max_linear_acceleration>1.5</max_linear_acceleration>
+            <min_linear_acceleration>-1.5</min_linear_acceleration>
+            <max_angular_acceleration>2.0</max_angular_acceleration>
+            <min_angular_acceleration>-2.0</min_angular_acceleration>
+
+            <odom_publish_frequency>50</odom_publish_frequency>
+            <topic>cmd_vel</topic>
+            <odom_topic>odom</odom_topic>
+            <tf_topic>tf</tf_topic>
+            <frame_id>odom</frame_id>
+            <child_frame_id>base_footprint</child_frame_id>
+        </plugin>
+
+        <!-- Publishes live wheel angles from Gazebo physics for robot_state_publisher -->
+        <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+            <topic>joint_states</topic>
+            <joint_name>front_left_wheel_joint</joint_name>
+            <joint_name>front_right_wheel_joint</joint_name>
+            <joint_name>rear_left_wheel_joint</joint_name>
+            <joint_name>rear_right_wheel_joint</joint_name>
+        </plugin>
+    </gazebo>
+
+    <!-- IMU sensor -->
+    <gazebo reference="imu_link">
+        <sensor name="imu_sensor" type="imu">
+            <always_on>true</always_on>
+            <update_rate>100</update_rate>
+            <visualize>false</visualize>
+            <topic>imu/data</topic>
+            <gz_frame_id>imu_link</gz_frame_id>
+            <imu>
+                <angular_velocity>
+                    <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></x>
+                    <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></y>
+                    <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0002</stddev></noise></z>
+                </angular_velocity>
+                <linear_acceleration>
+                    <x><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></x>
+                    <y><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></y>
+                    <z><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></z>
+                </linear_acceleration>
+            </imu>
+        </sensor>
+    </gazebo>
+
+    <!-- 3D GPU LiDAR sensor -->
+    <gazebo reference="lidar_link">
+        <sensor name="lidar_3d" type="gpu_lidar">
+            <always_on>true</always_on>
+            <update_rate>10</update_rate>
+            <visualize>false</visualize>
+            <topic>lidar</topic>
+            <gz_frame_id>lidar_link</gz_frame_id>
+            <lidar>
+                <scan>
+                    <horizontal>
+                        <samples>360</samples>
+                        <resolution>1</resolution>
+                        <min_angle>-3.14159265</min_angle>
+                        <max_angle>3.14159265</max_angle>
+                    </horizontal>
+                    <vertical>
+                        <!-- 16 rings spanning -25 deg (ground/slopes ahead) to +10 deg (obstacles) -->
+                        <samples>16</samples>
+                        <resolution>1</resolution>
+                        <min_angle>-0.436332</min_angle>
+                        <max_angle>0.174533</max_angle>
+                    </vertical>
+                </scan>
+                <range>
+                    <!-- 0.75 m min range clears the rover's own rear chassis deck while seeing ground ahead -->
+                    <min>0.75</min>
+                    <max>20.0</max>
+                    <resolution>0.01</resolution>
+                </range>
+                <noise>
+                    <type>gaussian</type>
+                    <mean>0.0</mean>
+                    <stddev>0.01</stddev>
+                </noise>
+            </lidar>
+        </sensor>
+    </gazebo>
+
+</robot>
