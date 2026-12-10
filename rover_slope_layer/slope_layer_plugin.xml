@@ -1,0 +1,9 @@
+<library path="rover_slope_layer">
+    <class name="rover_slope_layer::SlopeLayer"
+           type="rover_slope_layer::SlopeLayer"
+           base_class_type="nav2_costmap_2d::Layer">
+        <description>
+            Terrain slope and step-height traversability costmap layer built from 3D LiDAR point clouds.
+        </description>
+    </class>
+</library>

@@ -42,9 +42,9 @@ controller_server:
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
       max_linear_vel: 0.55
-      lookahead_dist: 0.8
-      min_lookahead_dist: 0.45
-      max_lookahead_dist: 1.2
+      lookahead_dist: 0.60
+      min_lookahead_dist: 0.35
+      max_lookahead_dist: 0.85
       lookahead_time: 1.5
       rotate_to_heading_angular_vel: 0.8
       use_velocity_scaled_lookahead_dist: true
@@ -77,28 +77,28 @@ local_costmap:
       footprint: "[[0.38, 0.35], [0.38, -0.35], [-0.38, -0.35], [-0.38, 0.35]]"
       footprint_padding: 0.03
       transform_tolerance: 0.25
-      plugins: ["obstacle_layer", "inflation_layer"]
+      plugins: [ "slope_layer", "inflation_layer" ]
 
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
+      slope_layer:
+        plugin: "rover_slope_layer::SlopeLayer"
         enabled: true
-        observation_sources: lidar_points
-        lidar_points:
-          topic: /points
-          data_type: "PointCloud2"
-          marking: true
-          clearing: true
-          min_obstacle_height: 0.25
-          max_obstacle_height: 2.0
-          obstacle_min_range: 0.8
-          obstacle_max_range: 10.0
-          raytrace_min_range: 0.8
-          raytrace_max_range: 12.0
+        pointcloud_topic: "/points"
+        max_safe_slope_deg: 5.0
+        max_traversable_slope_deg: 20.0
+        max_step_height: 0.12
+        fit_radius: 0.80
+        min_fit_cells: 4
+        max_traversable_cost: 150
+        ema_alpha: 0.35
+        observation_persistence: 0.0
+        min_range: 0.8
+        max_range: 10.0
+        transform_tolerance: 0.25
 
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.70
+        inflation_layer:
+          plugin: "nav2_costmap_2d::InflationLayer"
+          cost_scaling_factor: 2.0
+          inflation_radius: 0.90
 
       always_send_full_costmap: true
 
@@ -118,28 +118,28 @@ global_costmap:
       footprint_padding: 0.03
       track_unknown_space: false
       transform_tolerance: 0.25
-      plugins: ["obstacle_layer", "inflation_layer"]
+      plugins: ["slope_layer", "inflation_layer"]
 
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
+      slope_layer:
+        plugin: "rover_slope_layer::SlopeLayer"
         enabled: true
-        observation_sources: lidar_points
-        lidar_points:
-          topic: /points
-          data_type: "PointCloud2"
-          marking: true
-          clearing: true
-          min_obstacle_height: 0.25
-          max_obstacle_height: 2.0
-          obstacle_min_range: 0.8
-          obstacle_max_range: 14.0
-          raytrace_min_range: 0.8
-          raytrace_max_range: 15.0
-
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.70
+        pointcloud_topic: "/points"
+        max_safe_slope_deg: 5.0
+        max_traversable_slope_deg: 20.0
+        max_step_height: 0.12
+        fit_radius: 0.80
+        min_fit_cells: 4
+        max_traversable_cost: 150
+        ema_alpha: 0.35
+        observation_persistence: 0.0
+        min_range: 0.8
+        max_range: 14.0
+        transform_tolerance: 0.25
+        
+        inflation_layer:
+          plugin: "nav2_costmap_2d::InflationLayer"
+          cost_scaling_factor: 2.0
+          inflation_radius: 0.90
 
       always_send_full_costmap: true
 
