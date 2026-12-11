@@ -14,14 +14,21 @@ def generate_launch_description():
     ros_gz_sim_share = get_package_share_directory('ros_gz_sim')
 
     default_world = os.path.join(sim_share, 'worlds', 'flat_test.sdf')
+    default_rviz = os.path.join(sim_share, 'config', 'sim.rviz')
     xacro_file = os.path.join(desc_share, 'urdf', 'rover.urdf.xacro')
     bridge_config = os.path.join(sim_share, 'config', 'ros_gz_bridge.yaml')
-    rviz_config = os.path.join(sim_share, 'config', 'sim.rviz')
 
     world_arg = DeclareLaunchArgument(
         'world',
         default_value=default_world,
         description='Full path to the Gazebo SDF world file',
+    )
+
+    rviz_config = LaunchConfiguration('rviz_config')
+    declare_rviz_config = DeclareLaunchArgument(
+        'rviz_config',
+        default_value=default_rviz,
+        description='Full path to the RViz2 config file',
     )
 
     robot_description = ParameterValue(
@@ -69,17 +76,17 @@ def generate_launch_description():
         parameters=[{'config_file': bridge_config}],
     )
 
-    rviz_args = ['-d', rviz_config] if os.path.exists(rviz_config) else []
     rviz2 = Node(
         package='rviz2',
         executable='rviz2',
         output='screen',
-        arguments=rviz_args,
+        arguments=['-d', rviz_config],
         parameters=[{'use_sim_time': True}],
     )
 
     return LaunchDescription([
         world_arg,
+        declare_rviz_config,
         gazebo,
         robot_state_publisher,
         spawn_rover,

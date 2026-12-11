@@ -95,10 +95,10 @@ local_costmap:
         max_range: 10.0
         transform_tolerance: 0.25
 
-        inflation_layer:
-          plugin: "nav2_costmap_2d::InflationLayer"
-          cost_scaling_factor: 2.0
-          inflation_radius: 0.90
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 2.0
+        inflation_radius: 0.90
 
       always_send_full_costmap: true
 
@@ -135,11 +135,11 @@ global_costmap:
         min_range: 0.8
         max_range: 14.0
         transform_tolerance: 0.25
-        
-        inflation_layer:
-          plugin: "nav2_costmap_2d::InflationLayer"
-          cost_scaling_factor: 2.0
-          inflation_radius: 0.90
+
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 2.0
+        inflation_radius: 0.90
 
       always_send_full_costmap: true
 

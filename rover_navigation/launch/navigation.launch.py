@@ -1,12 +1,21 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
 def generate_launch_description():
     nav_share = get_package_share_directory('rover_navigation')
-    nav2_params = os.path.join(nav_share, 'config', 'nav2_params.yaml')
+    default_params = os.path.join(nav_share, 'config', 'nav2_params.yaml')
+
+    params_file = LaunchConfiguration('params_file')
+    declare_params_file = DeclareLaunchArgument(
+        'params_file',
+        default_value=default_params,
+        description='Full path to the Nav2 parameters YAML file',
+    )
 
     lifecycle_nodes = [
         'controller_server',
@@ -36,7 +45,7 @@ def generate_launch_description():
         executable='controller_server',
         name='controller_server',
         output='screen',
-        parameters=[nav2_params],
+        parameters=[params_file],
         remappings=[('cmd_vel', 'cmd_vel_nav')],
     )
 
@@ -45,7 +54,7 @@ def generate_launch_description():
         executable='smoother_server',
         name='smoother_server',
         output='screen',
-        parameters=[nav2_params],
+        parameters=[params_file],
     )
 
     planner_server = Node(
@@ -53,7 +62,7 @@ def generate_launch_description():
         executable='planner_server',
         name='planner_server',
         output='screen',
-        parameters=[nav2_params],
+        parameters=[params_file],
     )
 
     behavior_server = Node(
@@ -61,7 +70,7 @@ def generate_launch_description():
         executable='behavior_server',
         name='behavior_server',
         output='screen',
-        parameters=[nav2_params],
+        parameters=[params_file],
         remappings=[('cmd_vel', 'cmd_vel_nav')],
     )
 
@@ -70,7 +79,7 @@ def generate_launch_description():
         executable='bt_navigator',
         name='bt_navigator',
         output='screen',
-        parameters=[nav2_params],
+        parameters=[params_file],
     )
 
     velocity_smoother = Node(
@@ -78,7 +87,7 @@ def generate_launch_description():
         executable='velocity_smoother',
         name='velocity_smoother',
         output='screen',
-        parameters=[nav2_params],
+        parameters=[params_file],
         remappings=[
             ('cmd_vel', 'cmd_vel_nav'),
             ('cmd_vel_smoothed', 'cmd_vel'),
@@ -98,6 +107,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        declare_params_file,
         static_map_to_odom,
         controller_server,
         smoother_server,
