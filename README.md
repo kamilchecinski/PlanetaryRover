@@ -19,40 +19,38 @@ A pure-software autonomous planetary rover stack built in **ROS 2 (Lyrical)**, *
 ## System Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph GZ["Gazebo Jetty Simulation"]
-        LIDAR["3D GPU LiDAR<br/>(/points)"]
-        IMU["IMU Sensor<br/>(/imu/data)"]
-        DIFF["4WD Skid-Steer DiffDrive<br/>(/odom & /cmd_vel)"]
-        VO["3D Visual Odometry<br/>(/vo/odom, σ=5mm)"]
+        LIDAR["3D GPU LiDAR (/points)"]
+        IMU["IMU (/imu/data)"]
+        DIFF["4WD DiffDrive (/odom, /cmd_vel)"]
+        VO["3D Visual Odometry (/vo/odom, 5mm noise)"]
     end
 
     subgraph EST["3D State Estimation"]
-        EKF["robot_localization EKF<br/>(3D: x,y,z,roll,pitch,yaw)"]
+        EKF["robot_localization EKF (3D x, y, z, roll, pitch, yaw)"]
     end
 
     subgraph NAV["Nav2 Autonomous Stack"]
-        SL["Custom C++ SlopeLayer<br/>(2.5D Elevation + Plane Fit)"]
-        INF["InflationLayer<br/>(r=0.90m, scale=1.5)"]
+        SL["Custom C++ SlopeLayer (2.5D Plane Fit)"]
+        INF["InflationLayer (r=0.90m, scale=1.5)"]
         PLAN["NavfnPlanner (A*)"]
-        CTRL["RegulatedPurePursuit<br/>+ VelocitySmoother"]
+        CTRL["RegulatedPurePursuit + VelocitySmoother"]
+        SL --> INF --> PLAN --> CTRL
     end
 
     subgraph BENCH["Mission & Telemetry"]
-        RUN["run_mission.py<br/>(NavigateToPose Action)"]
-        PLOT["plot_benchmark.py<br/>(CSV / JSON -> PNG)"]
+        RUN["run_mission.py (NavigateToPose)"]
+        PLOT["plot_benchmark.py (CSV/JSON to PNG)"]
+        RUN --> PLOT
     end
 
     IMU --> EKF
     DIFF --> EKF
     VO --> EKF
-    EKF -->|"/odometry/filtered & TF"| SL
     LIDAR --> SL
-    SL --> INF
-    INF --> PLAN
-    INF --> CTRL
-    PLAN --> CTRL
+    EKF -->|"/odometry/filtered & TF"| SL
     CTRL -->|"/cmd_vel"| DIFF
     RUN --> PLAN
     EKF --> RUN
-    RUN --> PLOT
+```
