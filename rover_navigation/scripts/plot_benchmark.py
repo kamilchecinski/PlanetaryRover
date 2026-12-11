@@ -103,10 +103,10 @@ def main() -> None:
     ax_xy.set_xlabel('World X (m)')
     ax_xy.set_ylabel('World Y (m)')
     ax_xy.set_xlim(-2.5, 17.5)
-    ax_xy.set_ylim(-6.8, 7.2)
+    ax_xy.set_ylim(-7.5, 7.2)
     ax_xy.set_aspect('equal', adjustable='box')
     ax_xy.grid(True, linestyle=':', alpha=0.5)
-    ax_xy.legend(loc='lower left', fontsize=7.5, framealpha=0.92, ncol=2)
+    ax_xy.legend(loc='upper center', bbox_to_anchor=(0.5, -0.14), fontsize=7.5, framealpha=0.95, ncol=2)
 
     # Top-Right: Elevation Z(t)
     ax_z = fig.add_subplot(gs[0, 1])
