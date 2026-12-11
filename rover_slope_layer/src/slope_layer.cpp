@@ -1,5 +1,6 @@
 #include "rover_slope_layer/slope_layer.hpp"
 
+#include <chrono>
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -266,6 +267,7 @@ void SlopeLayer::updateCosts(
   if (!enabled_) {
     return;
   }
+  const auto t_start = std::chrono::steady_clock::now();
 
   std::lock_guard<std::mutex> lock(grid_mutex_);
 
@@ -291,6 +293,19 @@ void SlopeLayer::updateCosts(
       }
     }
   }
+  const double elapsed_ms =
+  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();
+  ++cost_update_count_;
+  cost_update_total_ms_ += elapsed_ms;
+  cost_update_max_ms_ = std::max(cost_update_max_ms_, elapsed_ms);
+
+  RCLCPP_INFO_THROTTLE(
+    logger_, *clock_, 5000,
+    "SlopeLayer '%s' (%s) updateCosts: avg=%.2f ms, max=%.2f ms (%lu updates)",
+    name_.c_str(), global_frame_.c_str(),
+    cost_update_total_ms_ / static_cast<double>(cost_update_count_),
+    cost_update_max_ms_,
+    static_cast<unsigned long>(cost_update_count_));
 }
 
 }  // namespace rover_slope_layer

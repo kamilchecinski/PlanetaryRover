@@ -52,6 +52,10 @@ namespace rover_slope_layer
         double dirty_max_x_{std::numeric_limits<double>::lowest()};
         double dirty_max_y_{std::numeric_limits<double>::lowest()};
         double last_cloud_stamp_{0.0};
+
+        uint64_t cost_update_count_{0};
+        double cost_update_total_ms_{0.0};
+        double cost_update_max_ms_{0.0};
     };
 
 }  // namespace rover_slope_layer
